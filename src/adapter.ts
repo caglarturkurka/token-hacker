@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { commandKind } from './commands.ts';
 import { counterFields } from './types.ts';
 import type { Counters, ToolCall, ToolResult, UsageRecord } from './types.ts';
 
@@ -49,10 +50,10 @@ const sessionOf = (row: JsonObject, fallbackSession: string) => text(row.session
 /** Subagents share the session id but have their own context. */
 const scopeOf = (row: JsonObject, fallbackSession: string) => [sessionOf(row, fallbackSession), text(row.agentId)];
 
-/** Digest of arbitrary input, or null when it is nested too deeply to serialize. */
-function digestUntrusted(value: unknown): string | null {
+/** JSON of arbitrary input, or null when it is nested too deeply to serialize. */
+function serialize(value: unknown): string | null {
   try {
-    return digest(value ?? null);
+    return JSON.stringify(value ?? null);
   } catch {
     return null;
   }
@@ -71,6 +72,13 @@ const inertTools = new Set([
   'Glob', 'Grep', 'LS', 'WebFetch', 'WebSearch', 'TodoWrite', 'ToolSearch', 'AskUserQuestion',
   'TaskCreate', 'TaskUpdate', 'TaskGet', 'TaskList',
 ]);
+const shownTools = new Set([...writeTools, ...inertTools, 'Read', 'Task', 'Agent', 'Skill', 'BashOutput', 'TaskOutput', 'Monitor']);
+/** Unknown and MCP tool names can be private, so they share one label each. */
+function labelOf(name: string, args: JsonObject): string {
+  if (name === 'Bash' || name === 'PowerShell') return `${name}/${commandKind(text(args.command) ?? '')}`;
+  if (shownTools.has(name)) return name;
+  return name.startsWith('mcp__') ? 'MCP' : 'other';
+}
 /** Loose on purpose: matching too many spellings only removes signals. */
 const fileKey = (path: string) => digest(path.replaceAll('\\', '/').toLowerCase());
 
@@ -85,8 +93,8 @@ function parseCalls(row: JsonObject, content: unknown, fallbackSession: string):
     if (!name) continue;
     const args = isObject(block.input) ? block.input : {};
     const id = text(block.id);
-    const hashed = digestUntrusted(block.input);
-    const input = hashed && digest([name, hashed]);
+    const serialized = serialize(block.input);
+    const input = serialized === null ? null : digest([name, serialized]);
     const key = input ?? digest([name]);
     const occurrence = occurrences.get(key) ?? 0;
     occurrences.set(key, occurrence + 1);
@@ -98,12 +106,24 @@ function parseCalls(row: JsonObject, content: unknown, fallbackSession: string):
       target: isRead ? digest([path, scalar(args.offset), scalar(args.limit), scalar(args.pages)]) : null,
       file: path ? fileKey(path) : null,
       tool: digest(name),
+      label: labelOf(name, args),
       input,
+      inputBytes: serialized === null ? 0 : Buffer.byteLength(serialized),
       scope,
       resultKey: id ? digest([scope, id]) : null,
     });
   }
   return calls;
+}
+
+function measure(content: unknown): { textBytes: number; otherBlocks: number } {
+  const size = { textBytes: 0, otherBlocks: 0 };
+  for (const block of Array.isArray(content) ? content : [content]) {
+    const value = isObject(block) && block.type === 'text' ? block.text : block;
+    if (typeof value === 'string') size.textBytes += Buffer.byteLength(value);
+    else if (value !== undefined && value !== null) size.otherBlocks++;
+  }
+  return size;
 }
 
 function parseResults(row: JsonObject, fallbackSession: string): ToolResult[] {
@@ -116,9 +136,13 @@ function parseResults(row: JsonObject, fallbackSession: string): ToolResult[] {
     const id = text(block.tool_use_id);
     const failed = block.is_error ?? false;
     if (!id || typeof failed !== 'boolean') continue;
-    const error = failed ? digestUntrusted(block.content) : null;
-    if (failed && error === null) continue;
-    results.push({ key: digest([scope, id]), error });
+    let error: string | null = null;
+    if (failed) {
+      const serialized = serialize(block.content);
+      if (serialized === null) continue;
+      error = digest(serialized);
+    }
+    results.push({ key: digest([scope, id]), error, ...measure(block.content) });
   }
   return results;
 }

@@ -14,12 +14,17 @@ export function printText(report: Report, synthetic: boolean): void {
     coverage.complete ? 'no known gaps in selected files' : `INCOMPLETE (${coverage.incomplete.join(', ')})`,
   );
   if (coverage.uncertain.length) console.log('Uncertain:', coverage.uncertain.join(', '));
-  const { byDay, insights } = report;
+  const { byDay, tools, insights } = report;
   if (byDay) {
     console.log('By day | time zone:', byDay.timeZone);
     console.table(byDay.days);
     console.log('By session and day:');
     console.table(byDay.sessions);
+  }
+  if (tools) {
+    console.log('Tools | UTF-8 bytes, not tokens. Largest results first:');
+    console.table(tools.rows);
+    for (const limitation of tools.limitations) console.log('-', limitation);
   }
   if (insights) {
     const { repeatedReads, failures, limitations } = insights;

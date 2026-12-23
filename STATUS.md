@@ -12,5 +12,8 @@
    | Changed: compact on a file over 8 MiB now passes it through instead of failing.
    | Added at user request: compact --summarize-passes. Own test output 4068 -> 1228 bytes, default mode 0 bytes saved. npm test (58) and typecheck passed.
    | Not run: Windows PowerShell 5.1, Linux, macOS.
+   | Added at user request 2026-12-23: report --tools (result bytes per tool) and an opt-in PostToolUse hook (src/hook.ts, hook-config).
+   | Passed: npm test (66), npm run typecheck, demo --tools. Failure found and fixed: exponential regex backtracking in command detection.
+   | Open: hook not verified in a live Claude Code session. Failing test runs cannot be shortened by a PostToolUse hook.
 04 | Next. prompts/04-watch.md
-Not available: live integration, API, pricing, token savings.
+Not available: API, pricing, token savings.

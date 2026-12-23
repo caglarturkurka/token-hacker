@@ -5,6 +5,7 @@ import { createAggregator } from './aggregate.ts';
 import { groupByDay } from './days.ts';
 import { createResultIndex, findInsights } from './insights.ts';
 import { readLines } from './lines.ts';
+import { measureTools } from './tools.ts';
 import { defaultLimits, emptyDiscoveryStats } from './types.ts';
 import type { DiscoveryStats, Limits, SourceFile } from './types.ts';
 export { compact } from './compact.ts';
@@ -32,12 +33,12 @@ export type Report = Awaited<ReturnType<typeof analyze>>;
 
 export async function analyze(
   files: SourceFile[],
-  options: { limits?: Partial<Limits>; discovery?: DiscoveryStats; timeZone?: string; insights?: boolean } = {},
+  options: { limits?: Partial<Limits>; discovery?: DiscoveryStats; timeZone?: string; insights?: boolean; tools?: boolean } = {},
 ) {
   const limits = { ...defaultLimits, ...options.limits };
   const aggregator = createAggregator(limits.maxRequests);
   const results = createResultIndex(limits.maxRequests);
-  const withTools = options.insights === true;
+  const withTools = options.insights === true || options.tools === true;
   const rejected: Record<RejectReason, number> = {
     malformed: 0,
     invalidOrMissing: 0,
@@ -96,6 +97,7 @@ export async function analyze(
     stats,
     ...totals,
     ...(options.timeZone === undefined ? {} : { byDay: groupByDay(summaries, options.timeZone) }),
-    ...(withTools ? { insights: findInsights(calls, results) } : {}),
+    ...(options.tools ? { tools: measureTools(calls, results) } : {}),
+    ...(options.insights ? { insights: findInsights(calls, results) } : {}),
   };
 }

@@ -46,7 +46,10 @@ export type ToolCall = {
   /** Normalized file of a Read or a file write. */
   file: string | null;
   tool: string;
+  /** Fixed, safe display name. Never the raw name of an unknown tool. */
+  label: string;
   input: string | null;
+  inputBytes: number;
   /** Session plus subagent. */
   scope: string;
   resultKey: string | null;
@@ -55,6 +58,10 @@ export type ToolResult = {
   key: string;
   /** Null for success, otherwise a digest of the error content. */
   error: string | null;
+  /** UTF-8 size of the text the tool returned. */
+  textBytes: number;
+  /** Images and other blocks whose size is not comparable with text. */
+  otherBlocks: number;
 };
 
 /** One provider usage snapshot. Holds digests only, never raw ids, paths or content. */

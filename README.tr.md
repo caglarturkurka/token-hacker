@@ -43,6 +43,12 @@ Bu komutları yerel terminalinde kendin çalıştır. Ham kayıtları sohbetlere
 - failures.loops: 20 araç çağrısı içinde aynı aracın aynı hatayı üç kez vermesi. sameInput aynı komutun, changedInput farklı komutların aynı hatayı aldığını gösterir. retries bir hatadan sonra aynı komutun yeniden denenmesidir, tek başına sorun değildir. recovered değerleri sonunda başarılı olanlardır.
 - Bunlar varsayımdır, israf edilen token sayısı değildir.
 
+## Hangi araç ne kadar metin döndürüyor
+
+    npm.cmd run th -- report --tools
+
+Araç bazında çağrı sayısını ve sonuç boyutunu gösterir. Kabuk komutları test, git, install, build ve other olarak ayrılır. Boyutlar bayttır, token değildir. Bilinmeyen araç ve MCP adları gösterilmez, tek satırda toplanır.
+
 ## Test çıktısını kısalt
 
     npm.cmd run --silent th -- compact test.log
@@ -53,7 +59,7 @@ Bu komutları yerel terminalinde kendin çalıştır. Ham kayıtları sohbetlere
 - Varsayılan mod yalnızca arka arkaya gelen, birebir aynı ve en az üç başarı satırını (PASS, ✓, ✔, √) özetler. Hata, uyarı, stack trace, özet ve tanınmayan satırlar aynen kalır. Bu yüzden her testin adı veya süresi farklıysa kazanç sıfır olabilir. Bu projenin kendi test çıktısında sıfırdır.
 - --summarize-passes arka arkaya gelen en az üç başarı satırını adları farklı olsa da tek bir sayıyla değiştirir. Test adları kaybolur, gerekirse --raw kullan. Bu projenin kendi test çıktısı 4068 bayttan 1228 bayta indi. İçinde error, fail, warn, timeout gibi sözcükler geçen satırlar başarılı görünse de kalır.
 - --raw tam çıktıyı verir. İkili veri, geçersiz UTF-8, UTF-16, 1 MiB üstü satır veya 8 MiB üstü girdi değiştirilmeden geçer, nedeni stderr üzerinde yazar.
-- stdout metni, stderr bayt sayılarını taşır. Bayt azalması token tasarrufu değildir. stdout ham metin içerebilir, özel verileri paylaşma. Orijinal dosya değişmez. Claude Code'a otomatik bağlanmaz.
+- stdout metni, stderr bayt sayılarını taşır. Bayt azalması token tasarrufu değildir. stdout ham metin içerebilir, özel verileri paylaşma. Orijinal dosya değişmez. Claude Code'a kendiliğinden bağlanmaz.
 - Çıkış kodu senin sorumluluğundadır. compact, test başarısız olsa da 0 döner. Testin kodunu korumak için:
 
 PowerShell 7.4+ (Windows PowerShell 5.1 metni UTF-16 kaydeder veya yeniden kodlar, dosya değiştirilmeden geçer):
@@ -66,6 +72,21 @@ Bash:
 
     set -o pipefail
     npm test | npm run --silent th -- compact --stdin
+
+## İsteğe bağlı Claude Code hook'u
+
+Hook, başarılı test satırlarını Claude görmeden önce kendiliğinden kısaltır. Hiçbir şey otomatik kurulmaz. Ayarı yazdırıp ~/.claude/settings.json (tüm projeler) veya projenin .claude/settings.local.json dosyasına kendin ekle:
+
+    npm.cmd run --silent th -- hook-config
+
+- Yalnızca tanınan test komutlarında (npm test, vitest, jest, node --test gibi) ve en az 200 bayt kazanç varsa çalışır.
+- Komutu, çıkış kodunu ve izinleri değiştirmez. Belirsiz durumda Claude özgün çıktıyı görür.
+- Tam çıktı için Bash'te TH_RAW=1 npm test, PowerShell'de $env:TH_RAW=1; npm test kullan.
+- Başarısız test çalıştırmalarını kısaltmaz. Claude Code yalnızca başarılı komutların çıktısını değiştirmeye izin verir.
+- Her kabuk komutundan sonra Node başlatır. Geliştirme makinesinde yaklaşık 0,3 saniye sürdü.
+- Sentetik verilerle test edildi, canlı oturumda henüz doğrulanmadı.
+
+Kaldırmak için ayardaki girdiyi sil.
 
 ## Kapsam ve biçim varsayımları
 

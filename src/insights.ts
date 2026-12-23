@@ -8,28 +8,41 @@ const loopLength = 3;
 type Outcome = { state: 'ok' } | { state: 'failed'; error: string } | { state: 'unknown' };
 
 export function createResultIndex(maxResults: number) {
-  // undefined: never seen. 'conflict': copies disagree, so the outcome is unknown.
-  const seen = new Map<string, string | null | 'conflict'>();
+  // 'conflict': copies disagree, so the outcome is unknown. Sizes keep the largest copy.
+  const seen = new Map<string, { error: string | null | 'conflict'; textBytes: number; otherBlocks: number }>();
   let skipped = 0;
   return {
     add(results: ToolResult[]): void {
-      for (const { key, error } of results) {
+      for (const { key, error, textBytes, otherBlocks } of results) {
         const old = seen.get(key);
-        if (old === undefined) {
+        if (!old) {
           if (seen.size >= maxResults) skipped++;
-          else seen.set(key, error);
-        } else if (old !== error) seen.set(key, 'conflict');
+          else seen.set(key, { error, textBytes, otherBlocks });
+          continue;
+        }
+        if (old.error !== error) old.error = 'conflict';
+        old.textBytes = Math.max(old.textBytes, textBytes);
+        old.otherBlocks = Math.max(old.otherBlocks, otherBlocks);
       }
     },
     outcome(call: TimedCall): Outcome {
       const found = new Set<string | null>();
       for (const key of call.resultKeys) {
-        const value = seen.get(key);
-        if (value !== undefined) found.add(value);
+        const result = seen.get(key);
+        if (result) found.add(result.error);
       }
       const [value] = found;
       if (found.size !== 1 || value === undefined || value === 'conflict') return { state: 'unknown' };
       return value === null ? { state: 'ok' } : { state: 'failed', error: value };
+    },
+    /** Largest recorded copy of the result, or null when none was recorded. */
+    size(call: TimedCall): { textBytes: number; otherBlocks: number } | null {
+      const copies = [...call.resultKeys].flatMap(key => seen.get(key) ?? []);
+      if (!copies.length) return null;
+      return {
+        textBytes: Math.max(...copies.map(copy => copy.textBytes)),
+        otherBlocks: Math.max(...copies.map(copy => copy.otherBlocks)),
+      };
     },
     skipped: () => skipped,
   };

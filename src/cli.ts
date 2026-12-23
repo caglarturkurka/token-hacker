@@ -12,15 +12,26 @@ import { discover } from './discover.ts';
 import { printJson, printText } from './present.ts';
 
 const help = `demo    [report options except --path]
-report  [--path <jsonl-or-directory>] [--json] [--insights] [--by-day --timezone <zone>]
+report  [--path <jsonl-or-directory>] [--json] [--tools] [--insights] [--by-day --timezone <zone>]
+hook-config   print the optional Claude Code hook settings
 compact <text-file> | --stdin  [--summarize-passes | --raw]
 
+--tools             show how much text each tool returned
 --timezone          IANA name such as UTC or Europe/Istanbul
 --summarize-passes  replace runs of passing test lines, including their names, by a count
 --raw               write the full input unchanged`;
 
 /** The message is fixed text that never contains user input. */
 class UsageError extends Error {}
+
+/** Printed only. Installing it is always the user's own step. */
+const hookConfig = (script: string) => ({
+  hooks: {
+    PostToolUse: [
+      { matcher: 'Bash|PowerShell', hooks: [{ type: 'command', command: 'node', args: [script], timeout: 10 }] },
+    ],
+  },
+});
 
 async function writeOut(bytes: Buffer): Promise<void> {
   if (!process.stdout.write(bytes)) await once(process.stdout, 'drain');
@@ -57,6 +68,7 @@ async function runReport(args: string[], synthetic: boolean): Promise<void> {
       path: { type: 'string', multiple: true },
       json: { type: 'boolean' },
       insights: { type: 'boolean' },
+      tools: { type: 'boolean' },
       'by-day': { type: 'boolean' },
       timezone: { type: 'string' },
     },
@@ -80,6 +92,7 @@ async function runReport(args: string[], synthetic: boolean): Promise<void> {
   const report = await analyze(files, {
     discovery,
     insights: values.insights === true,
+    tools: values.tools === true,
     ...(timezone === undefined ? {} : { timeZone: timezone }),
   });
   if (files.length > 0 && report.stats.unreadableFiles === files.length) throw new Error('no readable file');
@@ -92,6 +105,8 @@ async function main(): Promise<void> {
   if (!command || command === '--help') console.log(help);
   else if (command === 'compact') await runCompact(args);
   else if (command === 'demo' || command === 'report') await runReport(args, command === 'demo');
+  else if (command === 'hook-config' && args.length === 0)
+    console.log(JSON.stringify(hookConfig(fileURLToPath(new URL('./hook.ts', import.meta.url))), null, 2));
   else throw new UsageError('Unknown command.');
 }
 

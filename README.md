@@ -33,6 +33,14 @@ Without `--path`, the report reads the `projects` folder in `CLAUDE_CONFIG_DIR` 
 
 Totals include cache reads and writes. They are not a bill, a quota or a context size.
 
+## See which tools return the most text
+
+```sh
+npm run th -- report --tools
+```
+
+Shows calls and result sizes per tool, with shell commands split into test, git, install, build and other. Sizes are bytes of text, not tokens. Unknown and MCP tool names are grouped so they are never shown.
+
 ## Find repeated work
 
 ```sh
@@ -69,6 +77,23 @@ npm.cmd test > test.log; $code = $LASTEXITCODE
 npm.cmd run --silent th -- compact test.log --summarize-passes
 exit $code
 ```
+
+## Optional Claude Code hook
+
+The hook shortens passing test lines automatically before Claude sees them. Nothing is installed for you. Print the settings, then merge them into `~/.claude/settings.json` (all projects) or a project's `.claude/settings.local.json`:
+
+```sh
+npm run --silent th -- hook-config
+```
+
+- It only acts on recognized test commands such as `npm test`, `vitest`, `jest` or `node --test`, and only when at least 200 bytes are saved.
+- It never changes the command, its exit code or its permissions. If anything is unclear, Claude gets the original output.
+- For the full output, use `TH_RAW=1 npm test` in Bash or `$env:TH_RAW=1; npm test` in PowerShell.
+- **It does not shorten failing test runs.** Claude Code only lets hooks replace the output of successful commands.
+- It starts Node after every shell command, which took about 0.3 seconds on the development machine.
+- It follows the [documented hook format](https://code.claude.com/docs/en/hooks) and is tested with synthetic payloads. It has not been verified in a live session yet.
+
+To remove it, delete the entry from your settings.
 
 ## Exit codes
 
