@@ -1,0 +1,7 @@
+# Product and evidence
+Primary question: which repeat work can be avoided without reducing task quality? A developer should learn this locally without sharing code. Keep the CLI separate from any future interface.
+1. Observed usage comes from supported local provider records. Preserve input, output, cache creation and cache read. Do not add cache-duration breakdowns twice. Report source, coverage and exclusions. Never derive billing or subscription percentages from total tokens.
+2. Repeated reads, loops and large results are hypotheses. Do not assign provider tokens to individual tools without direct attribution. Do not sum overlapping signals into an invented waste score.
+3. Filtered byte counts are directly measurable. Token estimates require a named tokenizer and version. Lost information can trigger expensive retries. Always provide an opt-in full output route.
+4. A verified comparison requires matched baseline vs candidate tasks with same model/version, environment, test oracle and cache conditions. Include retries, failures, subagents, quality, elapsed time, uncertainty and all raw count categories. Never claim savings for an unobserved alternative.
+5. No storage of content, paths, prompts or command text in reports. Display only bounded sanitized labels. No automatic settings changes, secrets, uploads or subprocess execution from input. Use synthetic tests and PowerShell-compatible examples.

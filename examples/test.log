@@ -1,0 +1,14 @@
+PASS example.test.ts
+PASS example.test.ts
+PASS example.test.ts
+PASS example.test.ts
+PASS example.test.ts
+PASS example.test.ts
+PASS example.test.ts
+PASS example.test.ts
+PASS example.test.ts
+PASS example.test.ts
+PASS example.test.ts
+PASS example.test.ts
+FAIL regression.test.ts
+Error: expected 2, got 3

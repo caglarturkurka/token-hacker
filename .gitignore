@@ -1,0 +1,7 @@
+node_modules/
+reports/
+*.jsonl
+!examples/demo.jsonl
+.env*
+.idea/
+.claude/settings.local.json
